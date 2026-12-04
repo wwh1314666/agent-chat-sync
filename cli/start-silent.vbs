@@ -1,5 +1,4 @@
-' Antigravity Lite Sync · Windows 无黑框静默后台启动器
-' 双击即可在后台静默运行多客户端实时同步，不弹任何命令行窗口
+' Antigravity Lite Sync - Windows Windowless Silent Background Launcher
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set shell = CreateObject("WScript.Shell")
 scriptDir = fso.GetParentFolderName(WScript.ScriptFullName)
