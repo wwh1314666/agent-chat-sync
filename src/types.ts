@@ -69,6 +69,8 @@ export interface SessionIndexEntry {
   messageCount: number;
   assetCount: number;
   skippedAssetBytes: number;
+  /** 是否已在备份面板中归档 */
+  archived?: boolean;
   /** 源文件修改指纹，用于零开销增量跳过 */
   sourceFingerprint?: string;
 }
@@ -78,6 +80,8 @@ export interface BackupIndex {
   lastSyncAt: string;
   totalSessions: number;
   totalSkippedAssetBytes: number;
+  /** 用户在备份中主动删除的会话 ID，后续同步将自动忽略（绝不改动原客户端数据） */
+  ignoredIds?: string[];
   sessions: Record<string, SessionIndexEntry>;
 }
 

@@ -49,6 +49,7 @@ export class BackupStorage {
       lastSyncAt: '',
       totalSessions: 0,
       totalSkippedAssetBytes: 0,
+      ignoredIds: [],
       sessions: {}
     };
 
@@ -65,6 +66,7 @@ export class BackupStorage {
         lastSyncAt: parsed.lastSyncAt ?? '',
         totalSessions: parsed.totalSessions ?? Object.keys(parsed.sessions ?? {}).length,
         totalSkippedAssetBytes: parsed.totalSkippedAssetBytes ?? 0,
+        ignoredIds: Array.isArray(parsed.ignoredIds) ? parsed.ignoredIds : [],
         sessions: parsed.sessions ?? {}
       };
     } catch {
@@ -123,6 +125,7 @@ export class BackupStorage {
       messageCount: session.messages.length,
       assetCount: session.assets.length,
       skippedAssetBytes: session.skippedAssetBytes,
+      archived: previousEntry?.archived ? true : undefined,
       sourceFingerprint: fingerprint
     };
   }
@@ -149,6 +152,65 @@ export class BackupStorage {
     const fullPath = path.join(this.getHandoffDir(), fileName);
     atomicWriteFile(fullPath, content);
     return fullPath;
+  }
+
+  /** 归档或取消归档单条备份会话（仅更新本地索引，绝不改动原软件） */
+  public setSessionArchived(id: string, archived: boolean): boolean {
+    const index = this.loadIndex();
+    const entry = index.sessions[id];
+    if (!entry) {
+      return false;
+    }
+    entry.archived = archived || undefined;
+    this.saveIndex(index);
+    return true;
+  }
+
+  /** 从备份目录删除单条会话并加入忽略列表（绝不删除原客户端里的任何原始数据） */
+  public deleteSessionBackup(id: string): boolean {
+    const index = this.loadIndex();
+    const entry = index.sessions[id];
+    if (!entry) {
+      return false;
+    }
+    const fullPath = this.resolveSessionMarkdownPath(entry);
+    if (fs.existsSync(fullPath)) {
+      try {
+        fs.unlinkSync(fullPath);
+      } catch {
+        // 忽略删除异常
+      }
+    }
+    delete index.sessions[id];
+    const ignored = new Set(index.ignoredIds || []);
+    ignored.add(id);
+    index.ignoredIds = Array.from(ignored);
+    this.saveIndex(index);
+    return true;
+  }
+
+  /** 清理旧版本误同步进来的内部子代理会话（无真实用户发言的 会话_xxxxxxxx） */
+  public purgeSubagentNoise(index: BackupIndex): boolean {
+    let changed = false;
+    for (const [id, entry] of Object.entries(index.sessions)) {
+      if (!/^会话_[a-f0-9]{8}$/i.test(entry.title)) {
+        continue;
+      }
+      const md = this.readSessionMarkdown(entry) || '';
+      if (!md.includes('## 👤 用户')) {
+        const fullPath = this.resolveSessionMarkdownPath(entry);
+        try {
+          if (fs.existsSync(fullPath)) {
+            fs.unlinkSync(fullPath);
+          }
+        } catch {
+          // 忽略
+        }
+        delete index.sessions[id];
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   /**

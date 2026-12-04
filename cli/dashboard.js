@@ -46,7 +46,11 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/api/state') {
       const idx = storage.loadIndex();
-      if (storage.reconcileIndex(idx)) {
+      let dirty = storage.reconcileIndex(idx);
+      if (storage.purgeSubagentNoise(idx)) {
+        dirty = true;
+      }
+      if (dirty) {
         storage.saveIndex(idx);
       }
       const sessions = Object.values(idx.sessions).sort((a, b) =>
@@ -125,6 +129,18 @@ const server = http.createServer(async (req, res) => {
       }
       const markdown = storage.readSessionMarkdown(entry) || '';
       return sendJson(res, { entry, markdown });
+    }
+
+    if (url.pathname === '/api/archive' && req.method === 'POST') {
+      const body = await readBody(req);
+      const ok = storage.setSessionArchived(String(body.id || ''), Boolean(body.archived));
+      return sendJson(res, { ok });
+    }
+
+    if (url.pathname === '/api/delete' && req.method === 'POST') {
+      const body = await readBody(req);
+      const ok = storage.deleteSessionBackup(String(body.id || ''));
+      return sendJson(res, { ok });
     }
 
     if (url.pathname === '/api/handoff' && req.method === 'POST') {
@@ -309,6 +325,7 @@ function renderDashboardHtml() {
     padding: 8px 10px 4px; letter-spacing: 0.4px;
   }
   .session-item {
+    position: relative;
     padding: 10px 11px; border-radius: 9px; border: 1px solid transparent;
     cursor: pointer; margin-bottom: 3px; transition: all .12s;
   }
@@ -316,6 +333,20 @@ function renderDashboardHtml() {
   .session-item.active {
     background: rgba(56, 189, 248, 0.1); border-color: rgba(56, 189, 248, 0.35);
   }
+  .session-row-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .row-ops {
+    display: none; align-items: center; gap: 4px; flex-shrink: 0;
+  }
+  .session-item:hover .row-ops, .session-item.active .row-ops { display: flex; }
+  .icon-btn {
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+    width: 24px; height: 24px; border-radius: 6px; cursor: pointer;
+    display: grid; place-items: center; font-size: 12px;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: #fff; }
+  .icon-btn.danger:hover { border-color: #f87171; color: #fca5a5; }
   .session-title {
     font-size: 13px; font-weight: 600; color: var(--text);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -450,6 +481,8 @@ function renderDashboardHtml() {
         <div id="vSub" class="viewer-sub">默认最优配置，所有大文件仅保留原路径</div>
       </div>
       <div class="viewer-actions">
+        <button id="archiveBtn" class="btn" onclick="toggleArchiveCurrent()" disabled>📦 归档</button>
+        <button id="deleteBtn" class="btn" onclick="deleteCurrent()" disabled>🗑 删除</button>
         <button id="toggleRawBtn" class="btn" onclick="toggleRawMode()" disabled>切换原文</button>
         <button id="handoffBtn" class="btn btn-primary" onclick="doSmartHandoff()" disabled>⚡ 一键智能换号导入</button>
       </div>
@@ -519,7 +552,9 @@ function renderDashboardHtml() {
 <script>
   let state = { sessions: [], clients: [] };
   let activeClient = 'ALL';
+  let showArchived = false;
   let activeId = null;
+  let activeEntry = null;
   let currentMarkdown = '';
   let rawMode = false;
   let defaultConfigCache = null;
@@ -527,25 +562,38 @@ function renderDashboardHtml() {
   async function loadState() {
     const res = await fetch('/api/state');
     state = await res.json();
-    document.getElementById('statSessions').textContent = state.totalSessions;
+    const activeCount = state.sessions.filter(s => !s.archived).length;
+    document.getElementById('statSessions').textContent = activeCount;
     document.getElementById('statSize').textContent = state.backupSizeText;
     document.getElementById('statSkipped').textContent = state.skippedSizeText;
     renderChips();
     renderList();
-    if (!activeId && state.sessions.length > 0) {
-      selectSession(state.sessions[0].id);
+    const visible = getFilteredSessions();
+    if ((!activeId || !visible.some(s => s.id === activeId)) && visible.length > 0) {
+      selectSession(visible[0].id);
+    } else if (visible.length === 0) {
+      activeId = null;
+      activeEntry = null;
+      document.getElementById('vTitle').textContent = showArchived ? '暂无已归档对话' : '暂无已同步对话';
+      document.getElementById('vSub').textContent = '可点击右上角「同步」或切换视图';
+      document.getElementById('vBody').innerHTML = '';
+      ['handoffBtn', 'toggleRawBtn', 'archiveBtn', 'deleteBtn'].forEach(id => (document.getElementById(id).disabled = true));
     }
   }
 
   function renderChips() {
     const el = document.getElementById('clientChips');
+    const archivedCount = state.sessions.filter(s => s.archived).length;
     const all = ['ALL', ...state.clients];
-    el.innerHTML = all.map(c =>
-      \`<span class="chip \${activeClient === c ? 'active' : ''}" onclick="setClient('\${c}')">\${c === 'ALL' ? '全部' : c}</span>\`
+    const clientHtml = all.map(c =>
+      \`<span class="chip \${!showArchived && activeClient === c ? 'active' : ''}" onclick="setClient('\${c}')">\${c === 'ALL' ? '全部' : c}</span>\`
     ).join('');
+    const archiveChip = \`<span class="chip \${showArchived ? 'active' : ''}" onclick="toggleArchivedView()">📦 已归档 (\${archivedCount})</span>\`;
+    el.innerHTML = clientHtml + archiveChip;
   }
 
-  function setClient(c) { activeClient = c; renderChips(); renderList(); }
+  function setClient(c) { showArchived = false; activeClient = c; renderChips(); renderList(); }
+  function toggleArchivedView() { showArchived = !showArchived; renderChips(); renderList(); }
 
   function badgeClass(label) {
     const l = (label || '').toLowerCase();
@@ -567,24 +615,37 @@ function renderDashboardHtml() {
     return '更早';
   }
 
-  function renderList() {
+  function getFilteredSessions() {
     const q = document.getElementById('searchInput').value.trim().toLowerCase();
-    const list = state.sessions.filter(s => {
-      if (activeClient !== 'ALL' && (s.clientLabel || 'Antigravity') !== activeClient) return false;
+    return state.sessions.filter(s => {
+      if (showArchived ? !s.archived : Boolean(s.archived)) return false;
+      if (!showArchived && activeClient !== 'ALL' && (s.clientLabel || 'Antigravity') !== activeClient) return false;
       if (!q) return true;
       return (s.title || '').toLowerCase().includes(q) ||
         (s.clientLabel || '').toLowerCase().includes(q) ||
         (s.workspacePath || '').toLowerCase().includes(q);
     });
+  }
+
+  function renderList() {
+    const list = getFilteredSessions();
     const el = document.getElementById('sessionList');
     let lastGroup = '';
     el.innerHTML = list.map(s => {
       const grp = groupLabelForDate(s.updatedAt || s.createdAt);
       const header = grp !== lastGroup ? \`<div class="group-label">\${grp}</div>\` : '';
       lastGroup = grp;
+      const archTitle = s.archived ? '取消归档' : '归档此对话';
+      const archIcon = s.archived ? '↩' : '📦';
       return header + \`
       <div class="session-item \${s.id === activeId ? 'active' : ''}" onclick="selectSession('\${s.id}')">
-        <div class="session-title">\${escapeHtml(s.title)}</div>
+        <div class="session-row-top">
+          <div class="session-title">\${escapeHtml(s.title)}</div>
+          <div class="row-ops" onclick="event.stopPropagation()">
+            <button class="icon-btn" title="\${archTitle}" onclick="archiveSession('\${s.id}', \${!s.archived})">\${archIcon}</button>
+            <button class="icon-btn danger" title="删除备份（不删原软件数据）" onclick="deleteSession('\${s.id}', '\${escapeHtml(s.title).replace(/'/g, '')}')">🗑</button>
+          </div>
+        </div>
         <div class="session-meta">
           <span class="badge \${badgeClass(s.clientLabel)}">\${escapeHtml(s.clientLabel || 'Antigravity')}</span>
           <span>\${s.messageCount}条</span>
@@ -600,6 +661,7 @@ function renderDashboardHtml() {
     const res = await fetch('/api/session?id=' + encodeURIComponent(id));
     const data = await res.json();
     if (data.error) return;
+    activeEntry = data.entry;
     currentMarkdown = data.markdown || '';
     document.getElementById('vTitle').textContent = data.entry.title;
     document.getElementById('vSub').textContent =
@@ -607,6 +669,45 @@ function renderDashboardHtml() {
     renderViewerBody();
     document.getElementById('handoffBtn').disabled = false;
     document.getElementById('toggleRawBtn').disabled = false;
+    const archBtn = document.getElementById('archiveBtn');
+    archBtn.disabled = false;
+    archBtn.textContent = data.entry.archived ? '↩ 取消归档' : '📦 归档';
+    document.getElementById('deleteBtn').disabled = false;
+  }
+
+  async function archiveSession(id, archived) {
+    await fetch('/api/archive', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, archived })
+    });
+    if (id === activeId) activeId = null;
+    await loadState();
+    showToast(archived ? '已归档！随时可点左侧「📦 已归档」找回。' : '已取消归档并恢复到主列表。');
+  }
+
+  function toggleArchiveCurrent() {
+    if (!activeEntry) return;
+    archiveSession(activeEntry.id, !activeEntry.archived);
+  }
+
+  async function deleteSession(id, title) {
+    if (!confirm(\`确认从本地备份中删除「\${title}」吗？\\n（仅删除备份 .md 文件，绝不会删除原客户端软件里的任何数据）\`)) {
+      return;
+    }
+    await fetch('/api/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id })
+    });
+    if (id === activeId) activeId = null;
+    await loadState();
+    showToast('已从备份中删除（原客户端数据不受影响）。');
+  }
+
+  function deleteCurrent() {
+    if (!activeEntry) return;
+    deleteSession(activeEntry.id, activeEntry.title);
   }
 
   function toggleRawMode() {

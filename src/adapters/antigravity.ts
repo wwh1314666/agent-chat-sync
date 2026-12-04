@@ -129,7 +129,9 @@ export class AntigravityAdapter implements ClientAdapter {
       }
     }
 
-    if (messages.length === 0) {
+    // 过滤内部子代理/系统任务会话（如 browser/research subagent 没有真实用户发言）
+    const hasRealUserMessage = messages.some((m) => m.role === 'user');
+    if (messages.length === 0 || !hasRealUserMessage) {
       return undefined;
     }
 

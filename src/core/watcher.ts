@@ -152,6 +152,9 @@ export class LiteSyncEngine {
       const adapters = getActiveAdapters(this.config.enabledClients);
       const index = this.storage.loadIndex();
       let indexDirty = this.storage.reconcileIndex(index);
+      if (this.storage.purgeSubagentNoise(index)) {
+        indexDirty = true;
+      }
       const detectedClientNames = new Set<string>();
 
       for (const adapter of adapters) {
@@ -160,8 +163,12 @@ export class LiteSyncEngine {
           detectedClientNames.add(adapter.displayName);
         }
         const sessionFiles = adapter.scanSessions(this.config.sourceDirs);
+        const ignoredSet = new Set(index.ignoredIds || []);
         for (const sf of sessionFiles) {
-          const fingerprint = `v4:${sf.client}:${sf.size}:${Math.floor(sf.mtimeMs)}:${
+          if (ignoredSet.has(sf.sessionKey)) {
+            continue;
+          }
+          const fingerprint = `v5:${sf.client}:${sf.size}:${Math.floor(sf.mtimeMs)}:${
             this.config.includeThinking ? 1 : 0
           }:${this.config.includeToolSummary ? 1 : 0}`;
           const prev = index.sessions[sf.sessionKey];
