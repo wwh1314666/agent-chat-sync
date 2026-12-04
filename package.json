@@ -1,12 +1,12 @@
 {
-  "name": "antigravity-lite-sync",
-  "displayName": "Antigravity Lite Sync",
-  "description": "Zero-intrusion, multi-client real-time chat sync & seamless cross-account handoff for Antigravity, Claude Code, Codex CLI, WorkBuddy & Muse. Clean Markdown transcripts with file-path-only indexing—never duplicating heavy payloads or touching credentials.",
+  "name": "agent-chat-sync",
+  "displayName": "Agent Chat Sync",
+  "description": "Zero-intrusion, policy-safe, ultra-lightweight real-time chat sync & lossless cross-account/cross-client handoff for Antigravity, Claude Code, Codex CLI, WorkBuddy & Muse. Clean Markdown transcripts with file-path-only indexing.",
   "version": "2.0.0",
   "publisher": "wwh1314666",
   "repository": {
     "type": "git",
-    "url": "https://github.com/wwh1314666/antigravity-lite-sync.git"
+    "url": "https://github.com/wwh1314666/agent-chat-sync.git"
   },
   "license": "MIT",
   "keywords": [
@@ -38,7 +38,7 @@
       "activitybar": [
         {
           "id": "antigravity-lite-sync-sidebar",
-          "title": "AGY Lite Sync",
+          "title": "Agent Chat Sync",
           "icon": "resources/sidebar-icon.svg"
         }
       ]

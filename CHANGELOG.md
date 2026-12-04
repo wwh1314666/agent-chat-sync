@@ -1,6 +1,6 @@
 # Changelog / 更新日志
 
-All notable changes to **Antigravity Lite Sync** will be documented in this file.
+All notable changes to **Agent Chat Sync** will be documented in this file.
 
 ---
 

@@ -219,7 +219,7 @@ function renderDashboardHtml() {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Antigravity Lite Sync · 多端同步与换号控制台</title>
+<title>Agent Chat Sync · 多端 AI 聊天同步与换号控制台</title>
 <style>
   :root {
     --bg: #0b0f17;
@@ -455,7 +455,7 @@ function renderDashboardHtml() {
   <div class="brand">
     <div class="logo">⚡</div>
     <div>
-      <h1>Antigravity Lite Sync</h1>
+      <h1>Agent Chat Sync</h1>
       <p>零风控 · 多客户端脱水实时同步 · 大工程无损换号交接</p>
     </div>
   </div>

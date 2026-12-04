@@ -308,7 +308,7 @@ export function activate(context: vscode.ExtensionContext): void {
       vscode.commands.registerCommand('antigravityLiteSync.openSettings', () => {
         void vscode.commands.executeCommand(
           'workbench.action.openSettings',
-          '@ext:wwh1314666.antigravity-lite-sync'
+          '@ext:wwh1314666.agent-chat-sync'
         );
       }),
 

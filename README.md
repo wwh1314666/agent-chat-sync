@@ -2,7 +2,7 @@
 
 <img src="./resources/icon.png" alt="Antigravity Lite Sync Logo" width="84" height="84" />
 
-# Antigravity Lite Sync `v2.0`
+# Agent Chat Sync `v2.0`
 
 **零风控 · 百倍脱水 · 多客户端 AI 编程聊天实时同步与无损换号交接工具**  
 *Zero-intrusion, policy-safe, ultra-lightweight real-time chat sync & lossless cross-account / cross-client handoff.*
@@ -27,7 +27,7 @@
 - 用传统全量备份插件，结果把几百 MB 的 `.apk` / `.stl` / `.mp4` / 录屏 / 数据包一股脑全复制进网盘，瞬间吃掉 **1~5 GB** 空间；
 - 强行修改 IDE 内部数据库（`state.vscdb` / `.db`），换号后反而触发 `API Error 500: trajectory not found`，甚至有触碰客户端风控的风险。
 
-**Antigravity Lite Sync** 用最克制、最稳健的方式彻底解决这些问题：  
+**Agent Chat Sync** 用最克制、最稳健的方式彻底解决这些问题：  
 **纯本地只读监听 → 实时脱水存成干净 Markdown（大文件只记路径，绝不复制本体） → 一键智能无损换号/跨客户端续聊。**
 
 ---
@@ -62,7 +62,7 @@
 
 ## ✨ 为什么选它？（对比其他插件独有的 6 大优势）
 
-| 核心维度 | 传统整包同步插件 | 手动 CLI 导出 / ZIP 迁移脚本 | **Antigravity Lite Sync（本项目）** |
+| 核心维度 | 传统整包同步插件 | 手动 CLI 导出 / ZIP 迁移脚本 | **Agent Chat Sync（本项目）** |
 | :--- | :---: | :---: | :--- |
 | **大文件 / 数据包处理** | 整包复制上传，动辄 **1~5 GB** | 手动打包，体积臃肿 | **百倍脱水**：只记原路径与体积，绝不复制本体（实测真实记录仅占 **1.85 MB**，跳过 **605 MB+** 大包） |
 | **零风控与本体稳定性** | 需改 `state.vscdb` / 重建索引，易报 `500 trajectory not found` | 需读内部 `.db` | **绝对零风控**：纯本地只读、零联网、零注入、硬编码屏蔽所有 `auth`/`token`/`cred`/`models.json`/`.db` |
@@ -91,8 +91,8 @@
 ### 场景 A：Antigravity 2.0 独立桌面版 / 多客户端通用（推荐）
 1. **克隆并编译（仅需 Node.js 18+）**：
    ```bash
-   git clone https://github.com/wwh1314666/antigravity-lite-sync.git
-   cd antigravity-lite-sync
+   git clone https://github.com/wwh1314666/agent-chat-sync.git
+   cd agent-chat-sync
    npm install && npm run compile
    ```
 2. **打开可视化控制台（无黑框）**：
@@ -107,7 +107,7 @@
      - 数万字大型工程自动生成无截断交接文件（`handoff/*.md`）并复制分段通读引导语，切到新账号 **`Ctrl+V` 发送**即可零遗漏续接。
 
 ### 场景 B：作为 IDE 插件安装（VS Code / Cursor / Windsurf / 旧版 Antigravity IDE）
-1. 从 [Releases](https://github.com/wwh1314666/antigravity-lite-sync/releases) 下载 `antigravity-lite-sync-2.0.0.vsix`（或在本地运行 `npm run package` 1 秒打包）。
+1. 从 [Releases](https://github.com/wwh1314666/agent-chat-sync/releases) 下载 `agent-chat-sync-2.0.0.vsix`（或在本地运行 `npm run package` 1 秒打包）。
 2. 在左侧扩展面板点击右上角 `...` → **从 VSIX 安装 (Install from VSIX...)** → 选中 `.vsix` 文件。
 3. 装完即自动在后台静默运行，点击右下角状态栏 **`AGY Sync`** 或左侧羽毛图标即可浏览历史与一键换号导入。
 
