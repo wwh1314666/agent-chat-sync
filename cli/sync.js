@@ -1,42 +1,47 @@
 #!/usr/bin/env node
 /**
  * Antigravity Lite Sync · 零依赖多客户端独立 CLI
- * 面向纯终端用户（如仅使用 Claude Code CLI / OpenAI Codex CLI / Muse 的场景）
- * 用法：
- *   node cli/sync.js           # 执行一次多客户端增量同步
- *   node cli/sync.js --watch   # 后台静默实时监听同步
- *   node cli/sync.js --out <目录> # 指定备份目录
+ * 自动共享 ~/.antigravity-lite-sync-config.json，与图形控制台无缝联动
  */
 
+const fs = require('fs');
 const path = require('path');
-const { getDefaultBackupDir, formatBytes } = require('../out/adapters/common');
+const { formatBytes } = require('../out/adapters/common');
 const { BackupStorage } = require('../out/core/storage');
 const { LiteSyncEngine } = require('../out/core/watcher');
+const { CONFIG_PATH, loadSharedConfig } = require('./configStore');
 
 const args = process.argv.slice(2);
 const watchMode = args.includes('--watch') || args.includes('-w');
 const outIdx = args.indexOf('--out');
-const backupDir = outIdx !== -1 && args[outIdx + 1] ? path.resolve(args[outIdx + 1]) : getDefaultBackupDir();
+const overrideDir = outIdx !== -1 && args[outIdx + 1] ? path.resolve(args[outIdx + 1]) : undefined;
 
-const storage = new BackupStorage(backupDir);
-const engine = new LiteSyncEngine(
-  {
-    enabled: true,
-    backupDir,
-    enabledClients: ['auto'],
-    sourceDirs: [],
-    includeThinking: false,
-    includeToolSummary: false,
-    pollIntervalSeconds: 5,
-    handoffMaxChars: 18000
-  },
-  storage,
-  (msg) => console.log(`[LiteSync] ${msg}`)
-);
+let config = loadSharedConfig(overrideDir);
+const storage = new BackupStorage(config.backupDir);
+const engine = new LiteSyncEngine(config, storage, (msg) => console.log(`[LiteSync] ${msg}`));
 
 if (watchMode) {
-  console.log(`[LiteSync] 启动多客户端后台静默同步，备份目录：${backupDir}`);
+  console.log(`[LiteSync] 启动多客户端后台静默同步，备份目录：${config.backupDir}`);
   engine.start();
+
+  // 监听共享配置文件变化，用户在图形界面改完设置自动热重载
+  let lastConfigMtime = 0;
+  setInterval(() => {
+    try {
+      if (!fs.existsSync(CONFIG_PATH)) {
+        return;
+      }
+      const stat = fs.statSync(CONFIG_PATH);
+      if (stat.mtimeMs > lastConfigMtime) {
+        lastConfigMtime = stat.mtimeMs;
+        const updated = loadSharedConfig(overrideDir);
+        engine.updateConfig(updated);
+      }
+    } catch {
+      // 静默容错
+    }
+  }, 3000);
+
   process.on('SIGINT', () => {
     engine.stop();
     process.exit(0);
@@ -50,6 +55,6 @@ if (watchMode) {
         stats.skippedAssetBytes
       )} 大文件本体。`
     );
-    console.log(`[LiteSync] 备份目录：${backupDir}`);
+    console.log(`[LiteSync] 备份目录：${config.backupDir}`);
   });
 }
