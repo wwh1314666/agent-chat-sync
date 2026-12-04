@@ -1,0 +1,254 @@
+{
+  "name": "antigravity-lite-sync",
+  "displayName": "Antigravity Lite Sync",
+  "description": "Zero-intrusion, multi-client real-time chat sync & seamless cross-account handoff for Antigravity, Claude Code, Codex CLI, WorkBuddy & Muse. Clean Markdown transcripts with file-path-only indexing—never duplicating heavy payloads or touching credentials.",
+  "version": "1.0.0",
+  "publisher": "wwh1314666",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wwh1314666/antigravity-lite-sync.git"
+  },
+  "license": "MIT",
+  "keywords": [
+    "antigravity",
+    "claude-code",
+    "codex",
+    "workbuddy",
+    "muse",
+    "gemini",
+    "chat",
+    "sync",
+    "backup",
+    "markdown",
+    "handoff"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "icon": "resources/icon.png",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "antigravity-lite-sync-sidebar",
+          "title": "AGY Lite Sync",
+          "icon": "resources/sidebar-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "antigravity-lite-sync-sidebar": [
+        {
+          "id": "antigravityLiteSync.historyView",
+          "name": "同步历史与换号导入"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "antigravityLiteSync.quickMenu",
+        "title": "AGY Lite Sync: 打开快捷菜单",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "antigravityLiteSync.syncNow",
+        "title": "AGY Lite Sync: 立即全量同步",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "antigravityLiteSync.searchHistory",
+        "title": "AGY Lite Sync: 搜索历史对话",
+        "icon": "$(search)"
+      },
+      {
+        "command": "antigravityLiteSync.openBackupFolder",
+        "title": "AGY Lite Sync: 打开备份文件夹",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "antigravityLiteSync.handoffWizard",
+        "title": "AGY Lite Sync: 换号一键导入向导",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "antigravityLiteSync.selectBackupFolder",
+        "title": "AGY Lite Sync: 切换/导入备份目录（换号用）",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "antigravityLiteSync.openSettings",
+        "title": "AGY Lite Sync: 打开插件设置",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "antigravityLiteSync.previewSession",
+        "title": "预览聊天记录 (Markdown)",
+        "icon": "$(markdown)"
+      },
+      {
+        "command": "antigravityLiteSync.smartHandoff",
+        "title": "一键智能换号导入（自动匹配最优模式）",
+        "icon": "$(zap)"
+      },
+      {
+        "command": "antigravityLiteSync.copyHandoff",
+        "title": "一键复制换号续聊包 (剪贴板)",
+        "icon": "$(clippy)"
+      },
+      {
+        "command": "antigravityLiteSync.exportHandoffFile",
+        "title": "生成换号交接文件 (供 @引用)",
+        "icon": "$(export)"
+      },
+      {
+        "command": "antigravityLiteSync.revealMarkdownFile",
+        "title": "在资源管理器中定位文件",
+        "icon": "$(go-to-file)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "antigravityLiteSync.syncNow",
+          "when": "view == antigravityLiteSync.historyView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "antigravityLiteSync.searchHistory",
+          "when": "view == antigravityLiteSync.historyView",
+          "group": "navigation@2"
+        },
+        {
+          "command": "antigravityLiteSync.selectBackupFolder",
+          "when": "view == antigravityLiteSync.historyView",
+          "group": "navigation@3"
+        },
+        {
+          "command": "antigravityLiteSync.openBackupFolder",
+          "when": "view == antigravityLiteSync.historyView",
+          "group": "navigation@4"
+        },
+        {
+          "command": "antigravityLiteSync.openSettings",
+          "when": "view == antigravityLiteSync.historyView",
+          "group": "navigation@5"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "antigravityLiteSync.smartHandoff",
+          "when": "view == antigravityLiteSync.historyView && viewItem == session",
+          "group": "inline@1"
+        },
+        {
+          "command": "antigravityLiteSync.previewSession",
+          "when": "view == antigravityLiteSync.historyView && viewItem == session",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "antigravityLiteSync.smartHandoff",
+          "when": "view == antigravityLiteSync.historyView && viewItem == session",
+          "group": "1_actions@2"
+        },
+        {
+          "command": "antigravityLiteSync.copyHandoff",
+          "when": "view == antigravityLiteSync.historyView && viewItem == session",
+          "group": "1_actions@3"
+        },
+        {
+          "command": "antigravityLiteSync.exportHandoffFile",
+          "when": "view == antigravityLiteSync.historyView && viewItem == session",
+          "group": "1_actions@4"
+        },
+        {
+          "command": "antigravityLiteSync.revealMarkdownFile",
+          "when": "view == antigravityLiteSync.historyView && viewItem == session",
+          "group": "2_files@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Antigravity Lite Sync",
+      "properties": {
+        "antigravityLiteSync.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否启用后台实时静默同步（关闭后仅保留历史浏览与导入功能）。"
+        },
+        "antigravityLiteSync.backupDir": {
+          "type": "string",
+          "default": "",
+          "description": "聊天记录备份目录。留空时默认保存在用户文档目录下的 Antigravity-Lite-Sync。可指向 OneDrive / 坚果云 / iCloud / 私有 Git 目录实现跨设备同步。"
+        },
+        "antigravityLiteSync.enabledClients": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "antigravity",
+              "claude-code",
+              "codex",
+              "workbuddy",
+              "muse",
+              "custom"
+            ]
+          },
+          "default": [
+            "auto"
+          ],
+          "description": "要同步的客户端列表。默认 [\"auto\"] 自动探测本机已安装的 Antigravity、Claude Code、Codex CLI、WorkBuddy、Muse，零配置开箱即用。"
+        },
+        "antigravityLiteSync.sourceDirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "自定义 Antigravity 数据根目录（留空时自动多版本探测 ~/.gemini/antigravity 等常见路径，未来版本改路径时可在此追加）。"
+        },
+        "antigravityLiteSync.includeThinking": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否在保存的 Markdown 中包含 AI 的思考过程（Thinking）。默认关闭以保持精简。"
+        },
+        "antigravityLiteSync.includeToolSummary": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否在保存的 Markdown 中记录工具调用简要列表。默认关闭以保持纯净对话。"
+        },
+        "antigravityLiteSync.pollIntervalSeconds": {
+          "type": "number",
+          "default": 5,
+          "minimum": 2,
+          "maximum": 120,
+          "description": "兜底增量扫描间隔（秒）。结合文件监听与定时兜底，兼顾实时性与极低资源占用。"
+        },
+        "antigravityLiteSync.handoffMaxChars": {
+          "type": "number",
+          "default": 18000,
+          "minimum": 4000,
+          "maximum": 120000,
+          "description": "一键复制「换号续聊交接包」时的最大字符数。超出时自动保留开头目标与最近多轮对话，并提示可导出交接文件供 @引用。"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "npm run compile && node scripts/pack-vsix.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.80.0",
+    "typescript": "^5.4.0"
+  }
+}
