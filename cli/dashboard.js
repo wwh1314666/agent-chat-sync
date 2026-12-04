@@ -278,6 +278,8 @@ function renderDashboardHtml() {
     font-size: 12.5px;
     cursor: pointer;
     font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: all .14s;
   }
   .btn:hover { border-color: var(--accent); color: #fff; }

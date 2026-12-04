@@ -2,7 +2,7 @@
   "name": "antigravity-lite-sync",
   "displayName": "Antigravity Lite Sync",
   "description": "Zero-intrusion, multi-client real-time chat sync & seamless cross-account handoff for Antigravity, Claude Code, Codex CLI, WorkBuddy & Muse. Clean Markdown transcripts with file-path-only indexing—never duplicating heavy payloads or touching credentials.",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "publisher": "wwh1314666",
   "repository": {
     "type": "git",
